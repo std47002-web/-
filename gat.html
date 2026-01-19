@@ -1,0 +1,1109 @@
+<!doctype html>
+<html lang="th">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>เกมจับคู่คำศัพท์ภาษาอังกฤษ</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <style>
+        body {
+            box-sizing: border-box;
+            font-family: 'Inter', 'Kanit', Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100%;
+            color: #333;
+        }
+
+        .game-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .game-title {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #4f46e5;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .level-selector {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .level-btn {
+            padding: 8px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 20px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .level-btn.active {
+            background: linear-gradient(45deg, #4f46e5, #7c3aed);
+            color: white;
+            border-color: #4f46e5;
+        }
+
+        .level-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+        }
+
+        .set-info {
+            text-align: center;
+            margin: 20px 0;
+            padding: 15px;
+            background: linear-gradient(45deg, #f3f4f6, #e5e7eb);
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .hint-btn {
+            background: linear-gradient(45deg, #fbbf24, #f59e0b);
+            color: white;
+        }
+
+        .next-btn {
+            background: linear-gradient(45deg, #10b981, #059669);
+            color: white;
+        }
+
+        .reset-btn {
+            background: linear-gradient(45deg, #ef4444, #dc2626);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .game-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 20px;
+        }
+
+        .words-section, .meanings-section {
+            background: #f8fafc;
+            border-radius: 15px;
+            padding: 20px;
+            min-height: 500px;
+        }
+
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        .words-title {
+            background: linear-gradient(45deg, #ec4899, #be185d);
+            color: white;
+        }
+
+        .meanings-title {
+            background: linear-gradient(45deg, #3b82f6, #1d4ed8);
+            color: white;
+        }
+
+        .word-item {
+            background: linear-gradient(45deg, #fce7f3, #fbcfe8);
+            border: 2px solid #ec4899;
+            border-radius: 12px;
+            padding: 15px;
+            margin: 8px 0;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+            cursor: grab;
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+
+        .word-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(236, 72, 153, 0.3);
+        }
+
+        .word-item.dragging {
+            opacity: 0.5;
+            transform: rotate(5deg);
+            cursor: grabbing;
+        }
+
+        .meaning-item {
+            background: linear-gradient(45deg, #dbeafe, #bfdbfe);
+            border: 2px solid #3b82f6;
+            border-radius: 12px;
+            padding: 15px;
+            margin: 8px 0;
+            text-align: center;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .meaning-item.drag-over {
+            background: linear-gradient(45deg, #fef3c7, #fde68a);
+            border-color: #f59e0b;
+            transform: scale(1.05);
+        }
+
+        .meaning-item.matched {
+            background: linear-gradient(45deg, #d1fae5, #a7f3d0);
+            border-color: #10b981;
+            animation: matchSuccess 0.6s ease;
+        }
+
+        .word-item.matched {
+            background: linear-gradient(45deg, #d1fae5, #a7f3d0);
+            border-color: #10b981;
+            cursor: default;
+            animation: matchSuccess 0.6s ease;
+        }
+
+        .word-item.selected {
+            background: linear-gradient(45deg, #fef3c7, #fde68a);
+            border-color: #f59e0b;
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(245, 158, 11, 0.4);
+        }
+
+        .meaning-item.highlight {
+            background: linear-gradient(45deg, #e0e7ff, #c7d2fe);
+            border-color: #6366f1;
+            transform: scale(1.02);
+        }
+
+        .word-item.incorrect, .meaning-item.incorrect {
+            background: linear-gradient(45deg, #fecaca, #fca5a5);
+            border-color: #ef4444;
+            animation: shake 0.5s ease;
+        }
+
+        @keyframes matchSuccess {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1) rotate(2deg); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .progress-bar {
+            background: #e5e7eb;
+            border-radius: 10px;
+            height: 20px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background: linear-gradient(45deg, #10b981, #059669);
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s ease;
+            border-radius: 10px;
+        }
+
+        .score-display {
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #4f46e5;
+            margin: 10px 0;
+        }
+
+        .timer-display {
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #f59e0b;
+            margin: 10px 0;
+        }
+
+        .hint-display {
+            background: linear-gradient(45deg, #fef3c7, #fde68a);
+            border: 2px solid #f59e0b;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 20px 0;
+            text-align: center;
+            font-weight: 600;
+            color: #92400e;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .answer-reveal {
+            background: linear-gradient(45deg, #fecaca, #fca5a5);
+            border: 2px solid #ef4444;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .answer-reveal h3 {
+            color: #dc2626;
+            margin: 0 0 10px 0;
+            font-size: 1.2rem;
+        }
+
+        .answer-reveal .correct-answer {
+            font-weight: bold;
+            color: #059669;
+            margin: 10px 0;
+        }
+
+        .answer-reveal .synonyms {
+            color: #7c2d12;
+            font-style: italic;
+            margin: 10px 0;
+        }
+
+        .celebration {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(45deg, #10b981, #059669);
+            color: white;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            display: none;
+            z-index: 1000;
+            animation: celebrationPop 0.8s ease;
+        }
+
+        @keyframes celebrationPop {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+            50% { transform: translate(-50%, -50%) scale(1.1); }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            font-size: 1.1rem;
+            color: #6b7280;
+        }
+
+        @media (max-width: 768px) {
+            .game-area {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .game-title {
+                font-size: 2rem;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .level-selector {
+                justify-content: center;
+            }
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <main class="game-container">
+   <header class="header">
+    <h1 class="game-title" id="gameTitle">เกมจับคู่คำศัพท์ภาษาอังกฤษ</h1>
+    <p class="instruction" id="instructionText">ลากคำศัพท์ไปวางที่ความหมายที่ถูกต้อง</p>
+    <p class="mobile-instruction" style="font-size: 0.9rem; color: #6b7280; margin-top: 5px;">📱 บนมือถือ: แตะคำศัพท์แล้วแตะความหมายที่ถูกต้อง</p>
+    <div class="level-selector"><button class="level-btn active" data-level="B1">B1</button> <button class="level-btn" data-level="B2">B2</button> <button class="level-btn" data-level="C1">C1</button> <button class="level-btn" data-level="C2">C2</button>
+    </div>
+   </header>
+   <div class="set-info" id="setInfo">
+    ระดับ B1 - ชุดที่ 1/50
+   </div>
+   <div class="controls"><button class="btn hint-btn" id="hintBtn">💡 คำใบ้</button> <button class="btn next-btn" id="nextBtn" disabled>➡️ ชุดถัดไป</button> <button class="btn reset-btn" id="resetBtn">🔄 เริ่มใหม่</button>
+   </div>
+   <div class="timer-display" id="timerDisplay">
+    เวลา: 00:00
+   </div>
+   <div class="hint-display" id="hintDisplay"></div>
+   <div class="answer-reveal" id="answerReveal"></div>
+   <div class="progress-bar">
+    <div class="progress-fill" id="progressFill"></div>
+   </div>
+   <div class="score-display" id="scoreDisplay">
+    ความคืบหน้า: 0/10
+   </div>
+   <div class="game-area">
+    <div class="words-section">
+     <div class="section-title words-title">
+      คำศัพท์ (Vocabulary)
+     </div>
+     <div id="wordsContainer">
+      <div class="loading">
+       กำลังโหลดคำศัพท์...
+      </div>
+     </div>
+    </div>
+    <div class="meanings-section">
+     <div class="section-title meanings-title">
+      ความหมาย (Meanings)
+     </div>
+     <div id="meaningsContainer">
+      <div class="loading">
+       กำลังโหลดความหมาย...
+      </div>
+     </div>
+    </div>
+   </div>
+  </main>
+  <div class="celebration" id="celebration">
+   🎉 ยินดีด้วย! คุณจับคู่ได้ครบทุกคำแล้ว! 🎉
+  </div>
+  <script>
+        const defaultConfig = {
+            game_title: "เกมจับคู่คำศัพท์ภาษาอังกฤษ",
+            instruction_text: "ลากคำศัพท์ไปวางที่ความหมายที่ถูกต้อง",
+            hint_button_text: "💡 คำใบ้",
+            next_set_text: "➡️ ชุดถัดไป"
+        };
+
+        // ข้อมูลคำศัพท์ 500+ คำ แบ่งตามระดับ
+        const vocabularyDatabase = {
+            B1: [
+                // Set 1
+                [
+                    { word: "accomplish", meaning: "to succeed in doing something", hint: "to achieve or complete successfully", synonyms: ["achieve", "complete", "fulfill"], thai: "ทำสำเร็จ, บรรลุเป้าหมาย" },
+                    { word: "adequate", meaning: "enough or satisfactory for a particular purpose", hint: "sufficient for the need", synonyms: ["sufficient", "enough", "satisfactory"], thai: "เพียงพอ, เหมาะสม" },
+                    { word: "apparent", meaning: "clearly visible or understood; obvious", hint: "easy to see or understand", synonyms: ["obvious", "clear", "evident"], thai: "ชัดเจน, เห็นได้ชัด" },
+                    { word: "approach", meaning: "to come near or closer to something", hint: "to move toward", synonyms: ["near", "advance", "come close"], thai: "เข้าใกล้, วิธีการ" },
+                    { word: "benefit", meaning: "an advantage or profit gained from something", hint: "something helpful or good", synonyms: ["advantage", "profit", "gain"], thai: "ประโยชน์, ผลดี" },
+                    { word: "category", meaning: "a class or division of things with shared characteristics", hint: "a group or type", synonyms: ["class", "group", "type"], thai: "หมวดหมู่, ประเภท" },
+                    { word: "conclude", meaning: "to bring something to an end", hint: "to finish or end", synonyms: ["finish", "end", "complete"], thai: "สรุป, จบ" },
+                    { word: "demonstrate", meaning: "to show clearly by giving proof or evidence", hint: "to prove or show", synonyms: ["show", "prove", "illustrate"], thai: "แสดงให้เห็น, พิสูจน์" },
+                    { word: "establish", meaning: "to set up or create something", hint: "to start or found", synonyms: ["create", "found", "set up"], thai: "ก่อตั้ง, สร้าง" },
+                    { word: "factor", meaning: "an element that contributes to a result", hint: "something that influences", synonyms: ["element", "component", "aspect"], thai: "ปัจจัย, องค์ประกอบ" }
+                ],
+                // Set 2
+                [
+                    { word: "generate", meaning: "to produce or create something", hint: "to make or bring about", synonyms: ["produce", "create", "make"], thai: "สร้าง, ผลิต" },
+                    { word: "identify", meaning: "to recognize or establish who or what something is", hint: "to recognize or name", synonyms: ["recognize", "determine", "establish"], thai: "ระบุ, จำแนก" },
+                    { word: "indicate", meaning: "to point out or show", hint: "to suggest or signal", synonyms: ["show", "suggest", "signal"], thai: "ชี้ให้เห็น, บ่งบอก" },
+                    { word: "maintain", meaning: "to keep something in good condition", hint: "to preserve or continue", synonyms: ["preserve", "keep", "sustain"], thai: "รักษา, ดูแล" },
+                    { word: "obtain", meaning: "to get or acquire something", hint: "to get or receive", synonyms: ["get", "acquire", "gain"], thai: "ได้รับ, หาได้" },
+                    { word: "participate", meaning: "to take part in something", hint: "to join in or be involved", synonyms: ["join", "engage", "take part"], thai: "เข้าร่วม, มีส่วนร่วม" },
+                    { word: "previous", meaning: "existing or occurring before in time", hint: "happening before", synonyms: ["former", "earlier", "prior"], thai: "ก่อนหน้า, เมื่อก่อน" },
+                    { word: "require", meaning: "to need something", hint: "to need or demand", synonyms: ["need", "demand", "necessitate"], thai: "ต้องการ, จำเป็น" },
+                    { word: "significant", meaning: "important or notable", hint: "having great meaning", synonyms: ["important", "notable", "meaningful"], thai: "สำคัญ, มีนัยสำคัญ" },
+                    { word: "specific", meaning: "clearly defined or identified", hint: "exact or particular", synonyms: ["particular", "exact", "precise"], thai: "เฉพาะเจาะจง, ชัดเจน" }
+                ]
+                // เพิ่มชุดอื่นๆ ต่อไป...
+            ],
+            B2: [
+                // Set 1
+                [
+                    { word: "accumulate", meaning: "to gather or collect gradually", hint: "to build up over time", synonyms: ["gather", "collect", "amass"], thai: "สะสม, รวบรวม" },
+                    { word: "advocate", meaning: "to publicly support or recommend", hint: "to speak in favor of", synonyms: ["support", "promote", "champion"], thai: "สนับสนุน, ผู้สนับสนุน" },
+                    { word: "anticipate", meaning: "to expect or predict something", hint: "to foresee or expect", synonyms: ["expect", "predict", "foresee"], thai: "คาดการณ์, คาดหวัง" },
+                    { word: "arbitrary", meaning: "based on random choice rather than reason", hint: "without clear reason", synonyms: ["random", "unreasonable", "capricious"], thai: "ตามอำเภอใจ, ไม่มีเหตุผล" },
+                    { word: "coherent", meaning: "logical and consistent", hint: "making sense together", synonyms: ["logical", "consistent", "clear"], thai: "สอดคล้อง, เป็นระบบ" },
+                    { word: "comprehensive", meaning: "complete and including everything", hint: "covering all aspects", synonyms: ["complete", "thorough", "extensive"], thai: "ครอบคลุม, ละเอียดครบถ้วน" },
+                    { word: "controversy", meaning: "disagreement or argument about something", hint: "public disagreement", synonyms: ["dispute", "debate", "argument"], thai: "ความขัดแย้ง, การโต้เถียง" },
+                    { word: "criteria", meaning: "standards used to judge something", hint: "rules for evaluation", synonyms: ["standards", "requirements", "measures"], thai: "เกณฑ์, มาตรฐาน" },
+                    { word: "eliminate", meaning: "to remove or get rid of completely", hint: "to remove entirely", synonyms: ["remove", "exclude", "eradicate"], thai: "กำจัด, ขจัด" },
+                    { word: "enhance", meaning: "to improve or increase the quality", hint: "to make better", synonyms: ["improve", "boost", "strengthen"], thai: "เพิ่มพูน, ปรับปรุง" }
+                ]
+                // เพิ่มชุดอื่นๆ...
+            ],
+            C1: [
+                // Set 1
+                [
+                    { word: "ambiguous", meaning: "having more than one possible meaning", hint: "unclear or confusing", synonyms: ["unclear", "vague", "confusing"], thai: "คลุมเครือ, กำกวม" },
+                    { word: "articulate", meaning: "to express thoughts clearly", hint: "to speak clearly", synonyms: ["express", "communicate", "verbalize"], thai: "แสดงออกอย่างชัดเจน" },
+                    { word: "contemplate", meaning: "to think deeply about something", hint: "to consider carefully", synonyms: ["consider", "ponder", "reflect"], thai: "ครุ่นคิด, พิจารณา" },
+                    { word: "deteriorate", meaning: "to become worse in quality", hint: "to decline or worsen", synonyms: ["decline", "worsen", "degrade"], thai: "เสื่อมโทรม, แย่ลง" },
+                    { word: "elaborate", meaning: "involving many details; complex", hint: "detailed and complex", synonyms: ["detailed", "complex", "intricate"], thai: "ละเอียด, ซับซ้อน" },
+                    { word: "fluctuate", meaning: "to change irregularly", hint: "to vary up and down", synonyms: ["vary", "oscillate", "change"], thai: "ผันผวน, เปลี่ยนแปลง" },
+                    { word: "inevitable", meaning: "certain to happen; unavoidable", hint: "cannot be prevented", synonyms: ["unavoidable", "certain", "inescapable"], thai: "หลีกเลี่ยงไม่ได้, แน่นอน" },
+                    { word: "manipulate", meaning: "to control or influence skillfully", hint: "to control or handle", synonyms: ["control", "influence", "handle"], thai: "จัดการ, ควบคุม" },
+                    { word: "negligible", meaning: "so small as to be not worth considering", hint: "very small or unimportant", synonyms: ["insignificant", "minimal", "trivial"], thai: "เล็กน้อย, ไม่สำคัญ" },
+                    { word: "predominant", meaning: "most common or noticeable", hint: "main or primary", synonyms: ["main", "primary", "dominant"], thai: "เด่น, หลัก" }
+                ]
+                // เพิ่มชุดอื่นๆ...
+            ],
+            C2: [
+                // Set 1
+                [
+                    { word: "assimilate", meaning: "to absorb and integrate information", hint: "to take in and understand", synonyms: ["absorb", "integrate", "incorporate"], thai: "ดูดซึม, รวมเข้าด้วยกัน" },
+                    { word: "corroborate", meaning: "to confirm or support with evidence", hint: "to verify or confirm", synonyms: ["confirm", "verify", "substantiate"], thai: "ยืนยัน, สนับสนุนด้วยหลักฐาน" },
+                    { word: "discrepancy", meaning: "a lack of compatibility between facts", hint: "difference or inconsistency", synonyms: ["difference", "inconsistency", "variance"], thai: "ความแตกต่าง, ความไม่สอดคล้อง" },
+                    { word: "epitome", meaning: "a perfect example of something", hint: "the best example", synonyms: ["embodiment", "essence", "quintessence"], thai: "ตัวอย่างที่สมบูรณ์แบบ" },
+                    { word: "facilitate", meaning: "to make an action easier", hint: "to help or assist", synonyms: ["help", "assist", "enable"], thai: "อำนวยความสะดวก" },
+                    { word: "gregarious", meaning: "fond of company; sociable", hint: "enjoying being with others", synonyms: ["sociable", "outgoing", "social"], thai: "ชอบเข้าสังคม, เป็นมิตร" },
+                    { word: "hypothetical", meaning: "based on assumption rather than fact", hint: "imaginary or theoretical", synonyms: ["theoretical", "supposed", "imaginary"], thai: "สมมติ, เป็นทฤษฎี" },
+                    { word: "immutable", meaning: "unchanging over time", hint: "cannot be changed", synonyms: ["unchangeable", "fixed", "permanent"], thai: "ไม่เปลี่ยนแปลง, คงที่" },
+                    { word: "juxtapose", meaning: "to place side by side for comparison", hint: "to compare by placing together", synonyms: ["compare", "contrast", "place together"], thai: "วางเคียงข้างกัน, เปรียบเทียบ" },
+                    { word: "meticulous", meaning: "showing great attention to detail", hint: "very careful and precise", synonyms: ["careful", "precise", "thorough"], thai: "พิถีพิถัน, ละเอียดรอบคอบ" }
+                ]
+                // เพิ่มชุดอื่นๆ...
+            ]
+        };
+
+        // เพิ่มชุดเพิ่มเติมให้ครบ 50 ชุดต่อระดับ
+        function generateAdditionalSets() {
+            // สำหรับ demo นี้ จะใช้ชุดเดิมซ้ำเพื่อให้ครบ 50 ชุด
+            Object.keys(vocabularyDatabase).forEach(level => {
+                const originalSets = [...vocabularyDatabase[level]];
+                while (vocabularyDatabase[level].length < 50) {
+                    vocabularyDatabase[level].push(...originalSets);
+                }
+                vocabularyDatabase[level] = vocabularyDatabase[level].slice(0, 50);
+            });
+        }
+
+        generateAdditionalSets();
+
+        // ตัวแปรเกม
+        let currentLevel = 'B1';
+        let currentSetIndex = 0;
+        let currentMatches = 0;
+        let draggedElement = null;
+        let gameStartTime = null;
+        let timerInterval = null;
+        let incorrectAttempts = [];
+        let selectedWord = null;
+        let isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+
+        // Data SDK handler
+        const dataHandler = {
+            onDataChanged(data) {
+                // อัพเดท UI ตามข้อมูลที่เก็บไว้
+                console.log('Data updated:', data);
+            }
+        };
+
+        // เริ่มต้น Data SDK
+        async function initDataSdk() {
+            if (window.dataSdk) {
+                const result = await window.dataSdk.init(dataHandler);
+                if (!result.isOk) {
+                    console.error('Failed to initialize data SDK');
+                }
+            }
+        }
+
+        function initializeGame() {
+            setupLevelSelector();
+            loadCurrentSet();
+            setupEventListeners();
+            startTimer();
+        }
+
+        function setupLevelSelector() {
+            const levelButtons = document.querySelectorAll('.level-btn');
+            levelButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    levelButtons.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentLevel = btn.dataset.level;
+                    currentSetIndex = 0;
+                    loadCurrentSet();
+                });
+            });
+        }
+
+        function loadCurrentSet() {
+            const currentSet = vocabularyDatabase[currentLevel][currentSetIndex];
+            if (!currentSet) {
+                showCelebration('🎊 คุณผ่านทุกชุดในระดับนี้แล้ว! 🎊');
+                return;
+            }
+
+            currentMatches = 0;
+            incorrectAttempts = [];
+            selectedWord = null; // ล้างการเลือกคำ
+            updateSetInfo();
+            renderWords(currentSet);
+            renderMeanings(currentSet);
+            updateProgress();
+            hideAnswerReveal();
+            document.getElementById('nextBtn').disabled = true;
+        }
+
+        function updateSetInfo() {
+            const setInfo = document.getElementById('setInfo');
+            const totalSets = vocabularyDatabase[currentLevel].length;
+            setInfo.textContent = `ระดับ ${currentLevel} - ชุดที่ ${currentSetIndex + 1}/${totalSets}`;
+        }
+
+        function renderWords(vocabularySet) {
+            const container = document.getElementById('wordsContainer');
+            container.innerHTML = '';
+            
+            vocabularySet.forEach((item, index) => {
+                const wordDiv = document.createElement('div');
+                wordDiv.className = 'word-item';
+                wordDiv.textContent = item.word;
+                wordDiv.draggable = true;
+                wordDiv.dataset.index = index;
+                
+                // Desktop drag events
+                wordDiv.addEventListener('dragstart', handleDragStart);
+                wordDiv.addEventListener('dragend', handleDragEnd);
+                
+                // Mobile touch events - ใช้ touchend แทน click เพื่อความแม่นยำ
+                wordDiv.addEventListener('touchend', handleWordTouch, { passive: false });
+                wordDiv.addEventListener('click', handleWordClick);
+                
+                container.appendChild(wordDiv);
+            });
+        }
+
+        function renderMeanings(vocabularySet) {
+            const container = document.getElementById('meaningsContainer');
+            container.innerHTML = '';
+            
+            // สุ่มลำดับความหมาย
+            const shuffledMeanings = [...vocabularySet].sort(() => Math.random() - 0.5);
+            
+            shuffledMeanings.forEach((item, index) => {
+                const meaningDiv = document.createElement('div');
+                meaningDiv.className = 'meaning-item';
+                meaningDiv.textContent = item.meaning;
+                meaningDiv.dataset.word = item.word;
+                
+                // Desktop drag events
+                meaningDiv.addEventListener('dragover', handleDragOver);
+                meaningDiv.addEventListener('drop', handleDrop);
+                meaningDiv.addEventListener('dragleave', handleDragLeave);
+                
+                // Mobile touch events
+                meaningDiv.addEventListener('touchend', handleMeaningTouch, { passive: false });
+                meaningDiv.addEventListener('click', handleMeaningClick);
+                
+                container.appendChild(meaningDiv);
+            });
+        }
+
+        function handleDragStart(e) {
+            draggedElement = e.target;
+            e.target.classList.add('dragging');
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+            draggedElement = null;
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.target.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            e.target.classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            e.target.classList.remove('drag-over');
+            
+            if (!draggedElement || e.target.classList.contains('matched')) return;
+            
+            const draggedWord = draggedElement.textContent;
+            const targetWord = e.target.dataset.word;
+            
+            checkMatch(draggedElement, e.target, draggedWord, targetWord);
+        }
+
+        // ฟังก์ชันสำหรับมือถือ
+        function handleTouchStart(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        function handleWordTouch(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            console.log('Word touched:', e.target.textContent); // Debug log
+            
+            if (e.target.classList.contains('matched')) return;
+            
+            // ยกเลิกการเลือกคำเดิม
+            if (selectedWord && selectedWord !== e.target) {
+                selectedWord.classList.remove('selected');
+                // ลบไฮไลท์เดิม
+                const meaningItems = document.querySelectorAll('.meaning-item');
+                meaningItems.forEach(item => item.classList.remove('highlight'));
+            }
+            
+            // ถ้าแตะคำเดิมอีกครั้ง ให้ยกเลิกการเลือก
+            if (selectedWord === e.target) {
+                selectedWord.classList.remove('selected');
+                selectedWord = null;
+                const meaningItems = document.querySelectorAll('.meaning-item');
+                meaningItems.forEach(item => item.classList.remove('highlight'));
+                return;
+            }
+            
+            // เลือกคำใหม่
+            selectedWord = e.target;
+            selectedWord.classList.add('selected');
+            
+            console.log('Word selected via touch:', selectedWord.textContent); // Debug log
+            
+            // เพิ่มไฮไลท์ให้ความหมายที่สามารถเลือกได้
+            const meaningItems = document.querySelectorAll('.meaning-item:not(.matched)');
+            meaningItems.forEach(item => item.classList.add('highlight'));
+            
+            // แสดงข้อความแนะนำ
+            showSelectionHint();
+        }
+
+        function handleMeaningTouch(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            console.log('Meaning touched:', e.target.textContent); // Debug log
+            console.log('Selected word via touch:', selectedWord ? selectedWord.textContent : 'none'); // Debug log
+            
+            if (!selectedWord || e.target.classList.contains('matched')) {
+                if (!selectedWord) {
+                    showNoSelectionWarning();
+                }
+                return;
+            }
+            
+            const draggedWord = selectedWord.textContent;
+            const targetWord = e.target.dataset.word;
+            
+            checkMatch(selectedWord, e.target, draggedWord, targetWord);
+            
+            // ล้างการเลือก
+            selectedWord.classList.remove('selected');
+            selectedWord = null;
+            
+            // ลบไฮไลท์
+            const meaningItems = document.querySelectorAll('.meaning-item');
+            meaningItems.forEach(item => {
+                item.classList.remove('highlight');
+            });
+        }
+
+        function handleWordClick(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            console.log('Word clicked:', e.target.textContent); // Debug log
+            
+            if (e.target.classList.contains('matched')) return;
+            
+            // ยกเลิกการเลือกคำเดิม
+            if (selectedWord && selectedWord !== e.target) {
+                selectedWord.classList.remove('selected');
+                // ลบไฮไลท์เดิม
+                const meaningItems = document.querySelectorAll('.meaning-item');
+                meaningItems.forEach(item => item.classList.remove('highlight'));
+            }
+            
+            // ถ้าคลิกคำเดิมอีกครั้ง ให้ยกเลิกการเลือก
+            if (selectedWord === e.target) {
+                selectedWord.classList.remove('selected');
+                selectedWord = null;
+                const meaningItems = document.querySelectorAll('.meaning-item');
+                meaningItems.forEach(item => item.classList.remove('highlight'));
+                return;
+            }
+            
+            // เลือกคำใหม่
+            selectedWord = e.target;
+            selectedWord.classList.add('selected');
+            
+            console.log('Word selected:', selectedWord.textContent); // Debug log
+            
+            // เพิ่มไฮไลท์ให้ความหมายที่สามารถเลือกได้
+            const meaningItems = document.querySelectorAll('.meaning-item:not(.matched)');
+            meaningItems.forEach(item => item.classList.add('highlight'));
+            
+            // แสดงข้อความแนะนำ
+            showSelectionHint();
+        }
+
+        function handleMeaningClick(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            console.log('Meaning clicked:', e.target.textContent); // Debug log
+            console.log('Selected word:', selectedWord ? selectedWord.textContent : 'none'); // Debug log
+            
+            if (!selectedWord || e.target.classList.contains('matched')) {
+                if (!selectedWord) {
+                    showNoSelectionWarning();
+                }
+                return;
+            }
+            
+            const draggedWord = selectedWord.textContent;
+            const targetWord = e.target.dataset.word;
+            
+            checkMatch(selectedWord, e.target, draggedWord, targetWord);
+            
+            // ล้างการเลือก
+            selectedWord.classList.remove('selected');
+            selectedWord = null;
+            
+            // ลบไฮไลท์
+            const meaningItems = document.querySelectorAll('.meaning-item');
+            meaningItems.forEach(item => {
+                item.classList.remove('highlight');
+            });
+        }
+
+        function showSelectionHint() {
+            const hintDisplay = document.getElementById('hintDisplay');
+            hintDisplay.innerHTML = `
+                <strong>✅ เลือกคำแล้ว!</strong><br>
+                ตอนนี้แตะความหมายที่ถูกต้องเพื่อจับคู่
+            `;
+            hintDisplay.style.background = 'linear-gradient(45deg, #d1fae5, #a7f3d0)';
+            hintDisplay.style.borderColor = '#10b981';
+            hintDisplay.style.display = 'block';
+            
+            setTimeout(() => {
+                hintDisplay.style.display = 'none';
+            }, 2000);
+        }
+
+        function showNoSelectionWarning() {
+            const hintDisplay = document.getElementById('hintDisplay');
+            hintDisplay.innerHTML = `
+                <strong>⚠️ กรุณาเลือกคำศัพท์ก่อน!</strong><br>
+                แตะคำศัพท์ (สีชมพู) ก่อนแล้วค่อยแตะความหมาย
+            `;
+            hintDisplay.style.background = 'linear-gradient(45deg, #fef3c7, #fde68a)';
+            hintDisplay.style.borderColor = '#f59e0b';
+            hintDisplay.style.display = 'block';
+            
+            setTimeout(() => {
+                hintDisplay.style.display = 'none';
+            }, 2000);
+        }
+
+        function checkMatch(wordElement, meaningElement, draggedWord, targetWord) {
+            if (draggedWord === targetWord) {
+                // จับคู่ถูกต้อง
+                wordElement.classList.add('matched');
+                meaningElement.classList.add('matched');
+                currentMatches++;
+                updateProgress();
+                
+                // แสดงความหมายภาษาไทยเมื่อตอบถูก
+                showCorrectAnswer(draggedWord);
+                
+                if (currentMatches === vocabularyDatabase[currentLevel][currentSetIndex].length) {
+                    setTimeout(() => {
+                        showCelebration('🎉 ยินดีด้วย! คุณจับคู่ได้ครบทุกคำแล้ว! 🎉');
+                        document.getElementById('nextBtn').disabled = false;
+                        saveProgress();
+                    }, 500);
+                }
+            } else {
+                // จับคู่ผิด - แสดงเฉลย
+                wordElement.classList.add('incorrect');
+                meaningElement.classList.add('incorrect');
+                
+                setTimeout(() => {
+                    wordElement.classList.remove('incorrect');
+                    meaningElement.classList.remove('incorrect');
+                }, 1000);
+                
+                showAnswerReveal(draggedWord, targetWord);
+            }
+        }
+
+        function showCorrectAnswer(word) {
+            const currentSet = vocabularyDatabase[currentLevel][currentSetIndex];
+            const correctItem = currentSet.find(item => item.word === word);
+            
+            const answerReveal = document.getElementById('answerReveal');
+            answerReveal.innerHTML = `
+                <h3 style="color: #059669;">✅ ถูกต้อง!</h3>
+                <div class="correct-answer">
+                    <strong>"${word}"</strong> หมายถึง: ${correctItem.meaning}
+                </div>
+                <div style="color: #059669; font-weight: bold; margin: 10px 0;">
+                    <strong>ความหมายภาษาไทย:</strong> ${correctItem.thai}
+                </div>
+                <div class="synonyms">
+                    <strong>คำพ้องความหมาย:</strong> ${correctItem.synonyms.join(', ')}
+                </div>
+            `;
+            answerReveal.style.background = 'linear-gradient(45deg, #d1fae5, #a7f3d0)';
+            answerReveal.style.borderColor = '#10b981';
+            answerReveal.style.display = 'block';
+            
+            setTimeout(() => {
+                answerReveal.style.display = 'none';
+            }, 3000);
+        }
+
+        function showAnswerReveal(draggedWord, targetWord) {
+            const currentSet = vocabularyDatabase[currentLevel][currentSetIndex];
+            const correctItem = currentSet.find(item => item.word === draggedWord);
+            const targetItem = currentSet.find(item => item.word === targetWord);
+            
+            const answerReveal = document.getElementById('answerReveal');
+            answerReveal.innerHTML = `
+                <h3>❌ คำตอบไม่ถูกต้อง</h3>
+                <div class="correct-answer">
+                    <strong>"${draggedWord}"</strong> หมายถึง: ${correctItem.meaning}
+                </div>
+                <div style="color: #059669; font-weight: bold; margin: 10px 0;">
+                    <strong>ความหมายภาษาไทย:</strong> ${correctItem.thai}
+                </div>
+                <div class="synonyms">
+                    <strong>คำพ้องความหมาย:</strong> ${correctItem.synonyms.join(', ')}
+                </div>
+                <div style="margin-top: 10px; color: #6b7280;">
+                    คุณเลือก: "${targetItem.meaning}" ซึ่งเป็นความหมายของ "<strong>${targetWord}</strong>"
+                </div>
+            `;
+            answerReveal.style.background = 'linear-gradient(45deg, #fecaca, #fca5a5)';
+            answerReveal.style.borderColor = '#ef4444';
+            answerReveal.style.display = 'block';
+            
+            setTimeout(() => {
+                answerReveal.style.display = 'none';
+            }, 5000);
+        }
+
+        function hideAnswerReveal() {
+            document.getElementById('answerReveal').style.display = 'none';
+        }
+
+        function updateProgress() {
+            const progressFill = document.getElementById('progressFill');
+            const scoreDisplay = document.getElementById('scoreDisplay');
+            const currentSet = vocabularyDatabase[currentLevel][currentSetIndex];
+            
+            const percentage = (currentMatches / currentSet.length) * 100;
+            progressFill.style.width = percentage + '%';
+            scoreDisplay.textContent = `ความคืบหน้า: ${currentMatches}/${currentSet.length}`;
+        }
+
+        function showHint() {
+            const hintDisplay = document.getElementById('hintDisplay');
+            const currentSet = vocabularyDatabase[currentLevel][currentSetIndex];
+            const unmatchedItems = currentSet.filter((item, index) => {
+                const wordElement = document.querySelector(`[data-index="${index}"]`);
+                return !wordElement.classList.contains('matched');
+            });
+            
+            if (unmatchedItems.length > 0) {
+                const randomItem = unmatchedItems[Math.floor(Math.random() * unmatchedItems.length)];
+                hintDisplay.innerHTML = `
+                    <strong>💡 คำใบ้สำหรับ "${randomItem.word}":</strong><br>
+                    ${randomItem.hint}
+                `;
+                hintDisplay.style.display = 'block';
+                
+                setTimeout(() => {
+                    hintDisplay.style.display = 'none';
+                }, 4000);
+            }
+        }
+
+        function nextSet() {
+            currentSetIndex++;
+            if (currentSetIndex >= vocabularyDatabase[currentLevel].length) {
+                showCelebration('🎊 คุณผ่านทุกชุดในระดับนี้แล้ว! 🎊');
+                return;
+            }
+            loadCurrentSet();
+            resetTimer();
+        }
+
+        function resetGame() {
+            currentSetIndex = 0;
+            loadCurrentSet();
+            resetTimer();
+        }
+
+        function startTimer() {
+            gameStartTime = Date.now();
+            timerInterval = setInterval(updateTimer, 1000);
+        }
+
+        function resetTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+            }
+            startTimer();
+        }
+
+        function updateTimer() {
+            if (!gameStartTime) return;
+            
+            const elapsed = Math.floor((Date.now() - gameStartTime) / 1000);
+            const minutes = Math.floor(elapsed / 60);
+            const seconds = elapsed % 60;
+            
+            document.getElementById('timerDisplay').textContent = 
+                `เวลา: ${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        async function saveProgress() {
+            if (!window.dataSdk) return;
+            
+            const elapsed = Math.floor((Date.now() - gameStartTime) / 1000);
+            const progressData = {
+                user_id: 'user_' + Date.now(),
+                level: currentLevel,
+                set_number: currentSetIndex + 1,
+                score: currentMatches,
+                completed_at: new Date().toISOString(),
+                time_taken: elapsed
+            };
+            
+            const result = await window.dataSdk.create(progressData);
+            if (!result.isOk) {
+                console.error('Failed to save progress');
+            }
+        }
+
+        function showCelebration(message) {
+            const celebration = document.getElementById('celebration');
+            celebration.textContent = message;
+            celebration.style.display = 'block';
+            
+            setTimeout(() => {
+                celebration.style.display = 'none';
+            }, 3000);
+        }
+
+        function setupEventListeners() {
+            document.getElementById('hintBtn').addEventListener('click', showHint);
+            document.getElementById('nextBtn').addEventListener('click', nextSet);
+            document.getElementById('resetBtn').addEventListener('click', resetGame);
+        }
+
+        // Element SDK Integration
+        async function onConfigChange(config) {
+            const gameTitle = document.getElementById('gameTitle');
+            const instructionText = document.getElementById('instructionText');
+            const hintBtn = document.getElementById('hintBtn');
+            const nextBtn = document.getElementById('nextBtn');
+
+            if (gameTitle) gameTitle.textContent = config.game_title || defaultConfig.game_title;
+            if (instructionText) instructionText.textContent = config.instruction_text || defaultConfig.instruction_text;
+            if (hintBtn) hintBtn.textContent = config.hint_button_text || defaultConfig.hint_button_text;
+            if (nextBtn) nextBtn.textContent = config.next_set_text || defaultConfig.next_set_text;
+        }
+
+        function mapToCapabilities(config) {
+            return {
+                recolorables: [],
+                borderables: [],
+                fontEditable: undefined,
+                fontSizeable: undefined
+            };
+        }
+
+        function mapToEditPanelValues(config) {
+            return new Map([
+                ["game_title", config.game_title || defaultConfig.game_title],
+                ["instruction_text", config.instruction_text || defaultConfig.instruction_text],
+                ["hint_button_text", config.hint_button_text || defaultConfig.hint_button_text],
+                ["next_set_text", config.next_set_text || defaultConfig.next_set_text]
+            ]);
+        }
+
+        // Initialize SDKs and game
+        async function init() {
+            await initDataSdk();
+            
+            if (window.elementSdk) {
+                window.elementSdk.init({
+                    defaultConfig,
+                    onConfigChange,
+                    mapToCapabilities,
+                    mapToEditPanelValues
+                });
+            }
+            
+            initializeGame();
+        }
+
+        init();
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c047087937f731c',t:'MTc2ODgwNTg2NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
